@@ -31,9 +31,12 @@ function readConfig(env = process.env) {
     )
       throw new Error("DATABASE_URL must be a PostgreSQL connection URL.");
   }
-  const origin = env.APP_ORIGIN || env.RENDER_EXTERNAL_URL;
+  const origins = [
+    ...new Set([env.APP_ORIGIN, env.RENDER_EXTERNAL_URL].filter(Boolean)),
+  ];
+  const allowedOrigins = [];
   let publicOrigin;
-  if (origin) {
+  for (const origin of origins) {
     let url;
     try {
       url = new URL(origin);
@@ -52,8 +55,9 @@ function readConfig(env = process.env) {
       throw new Error(
         "APP_ORIGIN must be an HTTPS origin in production, without a path or credentials.",
       );
-    publicOrigin = url.origin;
+    allowedOrigins.push(url.origin);
   }
+  publicOrigin = allowedOrigins[0];
   if (production && !publicOrigin)
     throw new Error(
       "Set APP_ORIGIN or use the Render-provided RENDER_EXTERNAL_URL.",
@@ -65,6 +69,8 @@ function readConfig(env = process.env) {
     host: env.HOST || (production ? "0.0.0.0" : "127.0.0.1"),
     port,
     publicOrigin,
+    allowedOrigins,
+    publicDemo: env.PUBLIC_DEMO === "1",
     auth: username ? { username, password } : null,
     databaseUrl: env.DATABASE_URL,
     filePath: env.DATA_FILE,

@@ -2,6 +2,8 @@
 
 A working local website monitoring app with a React dashboard, Express API, scheduled checks, saved results and incident alerts. Project folder: `D:\web error report`.
 
+Public demo: https://website-error-reporter-prateek.netlify.app . The frontend runs on Netlify and proxies API requests to the existing Render service. Anonymous visitors can view the portfolio and Sourcewise demo monitors and run an unsaved website check. Saved changes and other owner records remain private; owner entry: https://website-error-reporter-prateek.netlify.app/admin .
+
 ## Run
 
 Requires Node.js 24.13 or newer. From PowerShell:
@@ -25,7 +27,7 @@ Open **http://127.0.0.1:3000**. If the old tutorial server is running in another
 - Responsive dashboard with empty/loading/error states, keyboard navigation and a deletion confirmation.
 - PostgreSQL support via DATABASE_URL; SQLite works immediately without installing a database service.
 
-Alerts are in-app. Email, SMS, AI-generated analysis, automatic remote fixes and multi-user accounts are not included. The hosted app supports single-owner HTTP Basic authentication over HTTPS.
+Alerts are in-app. Email, SMS, AI-generated analysis, automatic remote fixes and multi-user accounts are not included. The hosted app uses single-owner HTTP Basic authentication over HTTPS for private records and saved changes.
 
 ## What measurements mean
 
@@ -80,7 +82,7 @@ docker run --name website-reporter -e NODE_ENV=development -p 127.0.0.1:3000:300
 
 For PostgreSQL in a container, provide DATABASE_URL using your host/provider network settings. The app is a single-process scheduler; do not run multiple app replicas against one database without distributed scheduling locks.
 
-The default app is for one local operator. Production startup requires `DATABASE_URL`, `APP_USERNAME`, `APP_PASSWORD` (at least 20 characters), and an HTTPS origin (`APP_ORIGIN` or Render's `RENDER_EXTERNAL_URL`). All dashboard/API/report routes require owner authentication when credentials are configured. `/healthz` is public, tests database connectivity and returns only readiness status. HTTPS is provided by the host's reverse proxy. See [deployment instructions](docs/deployment.md) and `render.yaml`. The free demo is live at https://website-error-reporter-9aoz.onrender.com (owner login required). Database readiness and unauthenticated access restrictions were verified; see [deployment status](docs/deployment-status.md) for exact checks and remaining limits. Free hosting sleeps when idle and its PostgreSQL expires on 9 January 2027.
+The default app is for one local operator. Production startup requires `DATABASE_URL`, `APP_USERNAME`, `APP_PASSWORD` (at least 20 characters), and an HTTPS origin (`APP_ORIGIN` or Render's `RENDER_EXTERNAL_URL`). `PUBLIC_DEMO=1` enables anonymous viewing of only the two exact public URLs listed in `backend/public-demo.cjs`, plus bounded unsaved `/api/check` requests. Owner records for other URLs are excluded from public state, history, incidents, and CSV. `/admin` and every saved change still require owner authentication. Leaving public mode off preserves the private deployment behavior. `/healthz` remains public and tests database readiness. Set `APP_ORIGIN` to the exact Netlify origin; Render's canonical origin remains allowed independently. Free hosting sleeps when idle and its PostgreSQL expires on 9 January 2027.
 
 ## API
 

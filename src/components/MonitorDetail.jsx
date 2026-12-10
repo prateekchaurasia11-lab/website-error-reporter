@@ -88,6 +88,7 @@ export default function Detail({
   onCheck,
   checking,
   reloadKey,
+  canManage = true,
 }) {
   const [checks, setChecks] = useState([]),
     [loading, setLoading] = useState(true),
@@ -198,22 +199,32 @@ export default function Detail({
         </details>
       )}
       <div className="detail-toolbar">
-        <button
-          className="button primary"
-          disabled={checking || !monitor.active}
-          onClick={() => onCheck(monitor)}
-        >
-          <RefreshCw size={16} className={checking ? "spin" : ""} />
-          {checking ? "Checking…" : "Check now"}
-        </button>
-        <button className="button secondary" onClick={() => onToggle(monitor)}>
-          {monitor.active ? <Pause size={16} /> : <Play size={16} />}
-          {monitor.active ? "Pause" : "Resume"}
-        </button>
-        <button className="button secondary" onClick={() => onEdit(monitor)}>
-          <Pencil size={16} />
-          Edit
-        </button>
+        {canManage && (
+          <>
+            <button
+              className="button primary"
+              disabled={checking || !monitor.active}
+              onClick={() => onCheck(monitor)}
+            >
+              <RefreshCw size={16} className={checking ? "spin" : ""} />
+              {checking ? "Checking…" : "Check now"}
+            </button>
+            <button
+              className="button secondary"
+              onClick={() => onToggle(monitor)}
+            >
+              {monitor.active ? <Pause size={16} /> : <Play size={16} />}
+              {monitor.active ? "Pause" : "Resume"}
+            </button>
+            <button
+              className="button secondary"
+              onClick={() => onEdit(monitor)}
+            >
+              <Pencil size={16} />
+              Edit
+            </button>
+          </>
+        )}
         <a
           className="button secondary"
           href={`/api/monitors/${monitor.id}/report.csv`}
@@ -222,13 +233,15 @@ export default function Detail({
           <Download size={16} />
           Export history
         </a>
-        <button
-          className="button danger subtle"
-          onClick={() => onDelete(monitor)}
-        >
-          <Trash2 size={16} />
-          Delete
-        </button>
+        {canManage && (
+          <button
+            className="button danger subtle"
+            onClick={() => onDelete(monitor)}
+          >
+            <Trash2 size={16} />
+            Delete
+          </button>
+        )}
       </div>
       <div className="history">
         <h3>Check history</h3>

@@ -8,3 +8,6 @@ data/
 test-results/
 playwright-report/
 release/
+
+# Local Netlify folder
+.netlify

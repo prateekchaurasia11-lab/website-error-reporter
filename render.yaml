@@ -16,6 +16,10 @@ services:
         value: production
       - key: HOST
         value: 0.0.0.0
+      - key: PUBLIC_DEMO
+        value: "1"
+      - key: APP_ORIGIN
+        value: https://website-error-reporter-prateek.netlify.app
       - key: APP_USERNAME
         value: owner
       - key: APP_PASSWORD

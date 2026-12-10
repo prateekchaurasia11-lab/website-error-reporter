@@ -24,7 +24,12 @@ function Empty({ icon: Icon = Globe2, title, children, action }) {
   );
 }
 
-function IncidentList({ incidents, onSelect, onAcknowledge }) {
+function IncidentList({
+  incidents,
+  onSelect,
+  onAcknowledge,
+  canManage = true,
+}) {
   return (
     <div className="incident-list">
       {incidents.map((incident) => (
@@ -55,7 +60,7 @@ function IncidentList({ incidents, onSelect, onAcknowledge }) {
           </div>
           {incident.resolvedAt ? (
             <span className="resolved-label">Resolved</span>
-          ) : !incident.acknowledged ? (
+          ) : !incident.acknowledged && canManage ? (
             <button
               className="button secondary small"
               onClick={() => onAcknowledge(incident.id)}

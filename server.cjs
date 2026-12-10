@@ -1,7 +1,8 @@
 const { createStore } = require("./backend/store.cjs");
 const { createService } = require("./backend/service.cjs");
-const { createApp } = require("./backend/app.cjs");
+const { createApp, validateMonitor } = require("./backend/app.cjs");
 const { readConfig } = require("./backend/config.cjs");
+const { demoSites } = require("./backend/public-demo.cjs");
 
 async function start() {
   const config = readConfig();
@@ -10,10 +11,21 @@ async function start() {
     filePath: config.filePath,
   });
   const service = createService({ store });
+  if (config.publicDemo) {
+    const existing = new Set((await store.listMonitors()).map((m) => m.url));
+    for (const [url, name] of demoSites) {
+      if (!existing.has(url))
+        await store.createMonitor(
+          validateMonitor({ url, name, intervalSeconds: 300 }),
+        );
+    }
+  }
   const app = createApp({
     store,
     service,
     publicOrigin: config.publicOrigin,
+    allowedOrigins: config.allowedOrigins,
+    publicDemo: config.publicDemo,
     auth: config.auth,
   });
   const { port, host } = config;

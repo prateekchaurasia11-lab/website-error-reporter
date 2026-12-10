@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createHash, timingSafeEqual } = require("node:crypto");
 const { normalizeUrl, checkWebsite } = require("./checker.cjs");
+const { demoSites } = require("./public-demo.cjs");
 
 function validateMonitor(body, current) {
   const data = {
@@ -56,6 +57,8 @@ function createApp({
   store,
   service,
   publicOrigin = process.env.APP_ORIGIN,
+  allowedOrigins = publicOrigin ? [publicOrigin] : [],
+  publicDemo = false,
   auth = null,
 }) {
   const app = express();
@@ -83,19 +86,23 @@ function createApp({
     } catch {
       return res.status(400).json({ error: "Invalid request host." });
     }
-    const extraHost = publicOrigin ? new URL(publicOrigin).hostname : null;
-    if (!["127.0.0.1", "localhost", "[::1]", extraHost].includes(host))
+    const extraHosts = allowedOrigins.map((origin) => new URL(origin).hostname);
+    if (!["127.0.0.1", "localhost", "[::1]", ...extraHosts].includes(host))
       return res.status(403).json({
         error: "This local app does not accept requests for that hostname.",
       });
     if (
       req.headers.origin &&
       req.headers.origin !== `http://${req.headers.host}` &&
-      req.headers.origin !== publicOrigin
+      !allowedOrigins.includes(req.headers.origin)
     )
       return res
         .status(403)
         .json({ error: "Cross-origin requests are not allowed." });
+    next();
+  });
+  app.use((req, res, next) => {
+    req.canManage = !auth;
     next();
   });
   if (auth) {
@@ -109,6 +116,16 @@ function createApp({
       if (
         header.startsWith("Basic ") &&
         timingSafeEqual(expected, digest(supplied))
+      ) {
+        req.canManage = true;
+        return next();
+      }
+      const ownerPage = /^\/admin(?:\/|$)/.test(req.path);
+      if (
+        publicDemo &&
+        !ownerPage &&
+        (["GET", "HEAD"].includes(req.method) ||
+          (req.method === "POST" && req.path === "/api/check"))
       )
         return next();
       res.set({
@@ -140,24 +157,54 @@ function createApp({
       });
     next();
   };
+  const visibleMonitors = async (req) => {
+    const monitors = await store.listMonitors();
+    return req.canManage
+      ? monitors
+      : monitors
+          .filter((m) => demoSites.has(m.url))
+          .map((m) => ({ ...m, name: demoSites.get(m.url) }));
+  };
+  const visibleMonitor = async (req, id) => {
+    const monitor = await store.getMonitor(id);
+    if (!monitor || (!req.canManage && !demoSites.has(monitor.url)))
+      return null;
+    return req.canManage
+      ? monitor
+      : { ...monitor, name: demoSites.get(monitor.url) };
+  };
+  const visibleIncidents = async (req) => {
+    const incidents = await store.listIncidents();
+    if (req.canManage) return incidents;
+    const monitors = new Map(
+      (await visibleMonitors(req)).map((m) => [m.id, m]),
+    );
+    return incidents
+      .filter((i) => monitors.has(i.monitorId))
+      .map((i) => ({ ...i, name: monitors.get(i.monitorId).name }));
+  };
   app.get("/api/health", (req, res) =>
     res.json({ status: "ok", database: store.kind }),
   );
   app.get("/api/state", async (req, res) => {
     const [monitors, incidents] = await Promise.all([
-      store.listMonitors(),
-      store.listIncidents(),
+      visibleMonitors(req),
+      visibleIncidents(req),
     ]);
     res.json({
       monitors,
       incidents,
-      checking: service.checking(),
+      checking: service
+        .checking()
+        .filter((id) => monitors.some((m) => m.id === id)),
       database: store.kind,
+      canManage: req.canManage,
+      publicDemo,
       serverTime: new Date().toISOString(),
     });
   });
   app.get("/api/monitors", async (req, res) =>
-    res.json({ monitors: await store.listMonitors() }),
+    res.json({ monitors: await visibleMonitors(req) }),
   );
   app.post("/api/monitors", async (req, res) => {
     if ((await store.listMonitors()).length >= 100)
@@ -204,12 +251,12 @@ function createApp({
     res.json(result);
   });
   app.get("/api/monitors/:id/history", async (req, res) => {
-    const monitor = await store.getMonitor(req.params.id);
+    const monitor = await visibleMonitor(req, req.params.id);
     if (!monitor) return res.status(404).json({ error: "Website not found." });
     res.json({ monitor, checks: await store.history(monitor.id, 100) });
   });
   app.get("/api/incidents", async (req, res) =>
-    res.json({ incidents: await store.listIncidents() }),
+    res.json({ incidents: await visibleIncidents(req) }),
   );
   app.post("/api/incidents/:id/acknowledge", async (req, res) => {
     if (!(await store.acknowledgeIncident(req.params.id)))
@@ -217,7 +264,7 @@ function createApp({
     res.json({ acknowledged: true });
   });
   app.get("/api/reports.csv", async (req, res) => {
-    const monitors = await store.listMonitors();
+    const monitors = await visibleMonitors(req);
     res
       .attachment("website-monitoring-report.csv")
       .type("text/csv")
@@ -249,7 +296,7 @@ function createApp({
       );
   });
   app.get("/api/monitors/:id/report.csv", async (req, res) => {
-    const monitor = await store.getMonitor(req.params.id);
+    const monitor = await visibleMonitor(req, req.params.id);
     if (!monitor) return res.status(404).json({ error: "Website not found." });
     const history = await store.history(monitor.id, 1000);
     res
@@ -307,7 +354,7 @@ function createApp({
         : undefined,
     }),
   );
-  app.get("/", (req, res) => {
+  app.get(["/", "/admin", "/admin/"], (req, res) => {
     if (fs.existsSync(path.join(dist, "index.html")))
       return res
         .set("Cache-Control", auth ? "private, no-store" : "no-cache")

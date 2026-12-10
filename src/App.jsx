@@ -27,6 +27,7 @@ import { tabs, ms, percent, fullDate, ago, frequency, api } from "./lib";
 import { Status, Empty, IncidentList } from "./components/shared";
 import MonitorForm from "./components/MonitorForm";
 import Detail from "./components/MonitorDetail";
+import QuickCheck from "./components/QuickCheck";
 export default function App() {
   const [tab, setTab] = useState("overview");
   const [state, setState] = useState({
@@ -34,6 +35,8 @@ export default function App() {
     incidents: [],
     checking: [],
     database: null,
+    canManage: false,
+    publicDemo: false,
   });
   const [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
@@ -154,6 +157,7 @@ export default function App() {
   }, []);
 
   const active = state.monitors.filter((m) => m.active);
+  const canManage = state.canManage;
   const checked = active.filter((m) => m.lastStatus);
   const healthy = checked.filter((m) => m.lastStatus === "UP");
   const open = state.incidents.filter((i) => !i.resolvedAt);
@@ -337,7 +341,9 @@ export default function App() {
         >
           <X />
         </button>
-        <div className="workspace-label">Your workspace</div>
+        <div className="workspace-label">
+          {canManage ? "Your workspace" : "Public demo"}
+        </div>
         <nav aria-label="Main navigation">
           {tabs.map(({ id, name, icon: Icon }) => (
             <button
@@ -365,8 +371,10 @@ export default function App() {
           <div className="workspace-user">
             <span className="avatar">P</span>
             <div>
-              <strong>Personal workspace</strong>
-              <span>Local monitoring</span>
+              <strong>
+                {canManage ? "Owner workspace" : "Project monitors"}
+              </strong>
+              <span>{canManage ? "Saved monitoring" : "Public view"}</span>
             </div>
             <ShieldCheck size={17} />
           </div>
@@ -434,11 +442,27 @@ export default function App() {
                       : "Take your monitoring data with you."}
               </p>
             </div>
-            <button className="button primary" onClick={add}>
-              <Plus size={18} />
-              Add website
-            </button>
+            {canManage && (
+              <button className="button primary" onClick={add}>
+                <Plus size={18} />
+                Add website
+              </button>
+            )}
           </div>
+          {state.publicDemo && (
+            <div className="demo-notice">
+              <p>
+                {canManage
+                  ? "Owner workspace. Only the portfolio and Sourcewise demo monitors are publicly visible; other saved websites stay private."
+                  : "Public demo. Explore live project monitors, history, incidents, and reports. Saved changes are owner-only."}
+              </p>
+              {!canManage && (
+                <a className="button secondary small" href="/admin">
+                  Owner sign in
+                </a>
+              )}
+            </div>
+          )}
           {error && (
             <div className="error-banner" role="alert">
               <WifiOff size={19} />
@@ -455,7 +479,8 @@ export default function App() {
             </div>
           ) : (
             <>
-              {form && (
+              {state.publicDemo && tab === "overview" && <QuickCheck />}
+              {canManage && form && (
                 <div ref={formRef} className="scroll-target">
                   <MonitorForm
                     key={form.monitor?.id || "new"}
@@ -485,7 +510,9 @@ export default function App() {
                         {!active.length
                           ? state.monitors.length
                             ? "Resume a website to restart automatic checks."
-                            : "Add your first website and let us take it from here."
+                            : canManage
+                              ? "Add your first website and let us take it from here."
+                              : "The demo monitors are getting ready. Try a website check above."
                           : `${healthy.length} of ${active.length} active websites operational${active.length - checked.length ? ` · ${active.length - checked.length} awaiting a check` : ""}.`}
                       </p>
                     </div>
@@ -567,21 +594,25 @@ export default function App() {
                           : "Select a website to inspect its results and history."}
                       </p>
                     </div>
-                    <button
-                      className="button secondary small"
-                      onClick={checkAll}
-                      disabled={
-                        !active.length || refreshing || checking.length > 0
-                      }
-                    >
-                      <RefreshCw
-                        size={15}
-                        className={refreshing || checking.length ? "spin" : ""}
-                      />
-                      {checking.length
-                        ? `Checking ${checking.length}…`
-                        : "Check all"}
-                    </button>
+                    {canManage && (
+                      <button
+                        className="button secondary small"
+                        onClick={checkAll}
+                        disabled={
+                          !active.length || refreshing || checking.length > 0
+                        }
+                      >
+                        <RefreshCw
+                          size={15}
+                          className={
+                            refreshing || checking.length ? "spin" : ""
+                          }
+                        />
+                        {checking.length
+                          ? `Checking ${checking.length}…`
+                          : "Check all"}
+                      </button>
+                    )}
                   </div>
                   {state.monitors.length > 0 && (
                     <div className="list-toolbar">
@@ -612,12 +643,18 @@ export default function App() {
                   )}
                   {!state.monitors.length ? (
                     <Empty
-                      title="Your first website starts here"
+                      title={
+                        canManage
+                          ? "Your first website starts here"
+                          : "Demo monitors are starting"
+                      }
                       action={
-                        <button className="button primary" onClick={add}>
-                          <Plus size={17} />
-                          Add your first website
-                        </button>
+                        canManage && (
+                          <button className="button primary" onClick={add}>
+                            <Plus size={17} />
+                            Add your first website
+                          </button>
+                        )
                       }
                     >
                       Add a public website to track availability, catch errors
@@ -715,25 +752,27 @@ export default function App() {
                               </td>
                               <td>
                                 <div className="row-actions">
-                                  <button
-                                    className="icon-button"
-                                    onClick={() => check(monitor)}
-                                    disabled={
-                                      !monitor.active ||
-                                      checking.includes(monitor.id)
-                                    }
-                                    aria-label={`Check ${monitor.name}`}
-                                    title="Check now"
-                                  >
-                                    <RefreshCw
-                                      size={16}
-                                      className={
+                                  {canManage && (
+                                    <button
+                                      className="icon-button"
+                                      onClick={() => check(monitor)}
+                                      disabled={
+                                        !monitor.active ||
                                         checking.includes(monitor.id)
-                                          ? "spin"
-                                          : ""
                                       }
-                                    />
-                                  </button>
+                                      aria-label={`Check ${monitor.name}`}
+                                      title="Check now"
+                                    >
+                                      <RefreshCw
+                                        size={16}
+                                        className={
+                                          checking.includes(monitor.id)
+                                            ? "spin"
+                                            : ""
+                                        }
+                                      />
+                                    </button>
+                                  )}
                                   <button
                                     className="icon-button"
                                     onClick={() => {
@@ -772,6 +811,7 @@ export default function App() {
                     <Detail
                       key={current.id}
                       monitor={current}
+                      canManage={canManage}
                       reloadKey={reloadKey}
                       onClose={() => setSelected(null)}
                       onEdit={edit}
@@ -802,6 +842,7 @@ export default function App() {
                   {state.incidents.length ? (
                     <IncidentList
                       incidents={state.incidents.slice(0, 3)}
+                      canManage={canManage}
                       onSelect={selectIncident}
                       onAcknowledge={acknowledge}
                     />
@@ -857,6 +898,7 @@ export default function App() {
                   {visibleIncidents.length ? (
                     <IncidentList
                       incidents={visibleIncidents}
+                      canManage={canManage}
                       onSelect={selectIncident}
                       onAcknowledge={acknowledge}
                     />
