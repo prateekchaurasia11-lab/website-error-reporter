@@ -69,7 +69,7 @@ The browser suite uses an isolated in-memory backend and controlled network outc
 
 See [the research synthesis](reports/website-monitoring-and-ai-coding.md) for 19 research works, seven coding-agent projects and four monitoring comparators. This is a bounded review, not every paper. [The implementation record](docs/research-implementation.md) maps evidence to code and checks. `AGENTS.md` records focused contributor instructions while preserving your Preferred Repo Toolkit rule. External agent/monitoring projects were read as references, not installed or substituted into this project.
 
-## Deployment preparation
+## Deployment
 
 A Dockerfile is provided. With Docker installed:
 
@@ -80,7 +80,7 @@ docker run --name website-reporter -e NODE_ENV=development -p 127.0.0.1:3000:300
 
 For PostgreSQL in a container, provide DATABASE_URL using your host/provider network settings. The app is a single-process scheduler; do not run multiple app replicas against one database without distributed scheduling locks.
 
-The default app is for one local operator. Production startup requires `DATABASE_URL`, `APP_USERNAME`, `APP_PASSWORD` (at least 20 characters), and an HTTPS origin (`APP_ORIGIN` or Render's `RENDER_EXTERNAL_URL`). All dashboard/API/report routes require owner authentication when credentials are configured. `/healthz` is public, tests database connectivity and returns only readiness status. HTTPS is provided by the host's reverse proxy. See [deployment instructions](docs/deployment.md) and `render.yaml`. Configuration files alone do not mean a deployment has happened.
+The default app is for one local operator. Production startup requires `DATABASE_URL`, `APP_USERNAME`, `APP_PASSWORD` (at least 20 characters), and an HTTPS origin (`APP_ORIGIN` or Render's `RENDER_EXTERNAL_URL`). All dashboard/API/report routes require owner authentication when credentials are configured. `/healthz` is public, tests database connectivity and returns only readiness status. HTTPS is provided by the host's reverse proxy. See [deployment instructions](docs/deployment.md) and `render.yaml`. The free demo is live at https://website-error-reporter-9aoz.onrender.com (owner login required). Database readiness and unauthenticated access restrictions were verified; see [deployment status](docs/deployment-status.md) for exact checks and remaining limits. Free hosting sleeps when idle and its PostgreSQL expires on 9 January 2027.
 
 ## API
 
@@ -108,3 +108,5 @@ Example creation body:
 Public-network requests are restricted to standard HTTP/HTTPS ports, reject credentials/private/reserved IPs, pin DNS answers to the connection, validate every redirect, and use bounded timeouts/concurrency. No credentials or external alert services are needed.
 
 DNS64/NAT64 networks are supported for the standard `64:ff9b::/96` translation prefix. The embedded IPv4 destination must pass the same public-address checks; translations to private, loopback, link-local or other reserved IPv4 addresses are blocked. The original validated DNS answers remain pinned to the connection. See the [IANA IPv6 registry](https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry.xhtml) and [RFC 6052](https://www.rfc-editor.org/rfc/rfc6052.html).
+
+Resume guidance: [master resume instructions](docs/master-resume-instructions.md).

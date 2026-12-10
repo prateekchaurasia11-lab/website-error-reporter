@@ -1,8 +1,8 @@
-# Always-on Render deployment
+# Render deployment
 
-The existing Express/React app is prepared for one always-on Render web-service instance and managed PostgreSQL in Singapore. The selected compute IDs are `0.5c-512mb` (web) and `0.1c-256mb` (database). These are paid resources; account-specific pricing, storage and billing approval must be confirmed before creation. The app has not yet been published.
+The current manifest selects a free demo web service and free PostgreSQL in Singapore. Render deployed these resources on 2026-12-10 after approval. Public URL: https://website-error-reporter-9aoz.onrender.com. Health endpoint returned HTTP 200 after a PostgreSQL query; unauthenticated dashboard and API returned HTTP 401. No paid resources are authorized. The service sleeps after 15 minutes without inbound traffic, pausing monitoring; the free database expires after 30 days.
 
-Database storage is explicitly limited to an initial 1 GB in the manifest. PostgreSQL transaction-level advisory locks serialize checks for each website across overlapping deployment processes; result writes commit on the same connection that owns the lock. The scheduler rechecks the due time after acquiring it. This prevents ordinary rolling redeploys from duplicating due checks. Authenticated static responses are private and not stored by shared caches.
+Free database storage is fixed at 1 GB; diskSizeGB must be omitted for this plan. PostgreSQL transaction-level advisory locks serialize checks for each website across overlapping deployment processes; result writes commit on the same connection that owns the lock. The scheduler rechecks the due time after acquiring it. This prevents ordinary rolling redeploys from duplicating due checks. Authenticated static responses are private and not stored by shared caches.
 
 ## Prepared files
 
@@ -26,7 +26,7 @@ Database storage is explicitly limited to an initial 1 GB in the manifest. Postg
 
 The local SQLite file stays in `data/` and is excluded from source archives. A hosted PostgreSQL database starts separately. Existing records require an explicit migration if desired; switching connection URLs does not migrate them. Do not expose the local database server publicly or overwrite existing schemas.
 
-Managed hosting provides TLS and process supervision. A provider's free web tier sleeps when idle and does not provide reliable continuous monitoring; its free database also has expiry/retention limits. This manifest deliberately selects always-on paid plans following the user's choice. No paid resources have been created merely by saving it.
+Managed hosting provides TLS and process supervision. A provider's free web tier sleeps when idle and does not provide reliable continuous monitoring; its free database also has expiry/retention limits. This manifest now selects free plans following the user's updated preference. No paid resources have been created merely by saving it.
 
 ## PostgreSQL integration verification
 
