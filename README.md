@@ -108,5 +108,3 @@ Example creation body:
 Public-network requests are restricted to standard HTTP/HTTPS ports, reject credentials/private/reserved IPs, pin DNS answers to the connection, validate every redirect, and use bounded timeouts/concurrency. No credentials or external alert services are needed.
 
 DNS64/NAT64 networks are supported for the standard `64:ff9b::/96` translation prefix. The embedded IPv4 destination must pass the same public-address checks; translations to private, loopback, link-local or other reserved IPv4 addresses are blocked. The original validated DNS answers remain pinned to the connection. See the [IANA IPv6 registry](https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry.xhtml) and [RFC 6052](https://www.rfc-editor.org/rfc/rfc6052.html).
-
-Resume guidance: [master resume instructions](docs/master-resume-instructions.md).
