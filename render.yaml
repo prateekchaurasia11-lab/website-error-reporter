@@ -1,0 +1,35 @@
+# Paid, always-on configuration. Review the quoted price before provisioning.
+services:
+  - type: web
+    name: website-error-reporter
+    runtime: node
+    plan: 0.5c-512mb
+    region: singapore
+    numInstances: 1
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 24.13.0
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: APP_USERNAME
+        value: owner
+      - key: APP_PASSWORD
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: website-reporter-db
+          property: connectionString
+
+databases:
+  - name: website-reporter-db
+    databaseName: reporter
+    user: reporter
+    plan: 0.1c-256mb
+    diskSizeGB: 1
+    region: singapore
+    ipAllowList: []

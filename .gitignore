@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+.env
+*.log
+.tavily/
+.impeccable/
+test-results/
+playwright-report/
+release/
