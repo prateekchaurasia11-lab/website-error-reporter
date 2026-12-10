@@ -30,6 +30,5 @@ databases:
     databaseName: reporter
     user: reporter
     plan: free
-    diskSizeGB: 1
     region: singapore
     ipAllowList: []
