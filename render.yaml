@@ -1,9 +1,9 @@
-# Paid, always-on configuration. Review the quoted price before provisioning.
+# Free demo: web service sleeps when idle; PostgreSQL expires after 30 days.
 services:
   - type: web
     name: website-error-reporter
     runtime: node
-    plan: 0.5c-512mb
+    plan: free
     region: singapore
     numInstances: 1
     buildCommand: npm ci --include=dev && npm run build
@@ -29,7 +29,7 @@ databases:
   - name: website-reporter-db
     databaseName: reporter
     user: reporter
-    plan: 0.1c-256mb
+    plan: free
     diskSizeGB: 1
     region: singapore
     ipAllowList: []
