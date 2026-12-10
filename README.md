@@ -1,6 +1,63 @@
+<div align="center">
+
 # Website Error Reporter
 
-A working local website monitoring app with a React dashboard, Express API, scheduled checks, saved results and incident alerts. Project folder: `D:\web error report`.
+**Know when a website fails, slows down, and recovers.**
+
+![Project status](https://img.shields.io/badge/status-Working%20monitor-0891b2?style=flat-square)
+![Technology](https://img.shields.io/badge/built_with-React%20%2B%20Express%20%2B%20SQL-334155?style=flat-square)
+
+[Explore the code](https://github.com/prateekchaurasia11-lab/website-error-reporter) · [Future plans](#future-plans) · [About me](#about-me)
+
+</div>
+
+---
+
+## About the project
+
+A website monitoring app with scheduled HTTP checks, saved history, incident tracking, charts, and CSV exports. A React dashboard sits over an Express API and a single-process scheduler, with SQLite for local use and PostgreSQL for hosted deployments.
+
+[Public demo](https://website-error-reporter-prateek.netlify.app) · [Deployment guide](docs/deployment.md) · [Research and rationale](reports/website-monitoring-and-ai-coding.md)
+
+The public demo exposes only selected demo monitors and bounded unsaved checks. Owner records and saved changes require authentication.
+
+## Monitoring flow
+
+```mermaid
+flowchart LR
+    A[Monitor configuration] --> B[Scheduler]
+    B --> C[Bounded HTTP check]
+    C --> D[SQLite or PostgreSQL]
+    D --> E[Dashboard and history]
+    D --> F[Incident opened or resolved]
+    E --> G[CSV export]
+```
+
+## Future plans
+
+Proposed improvements:
+
+- [ ] Add opt-in email or webhook notifications with delivery status and retry controls.
+- [ ] Add maintenance windows and more configurable incident escalation.
+- [ ] Improve longer-term reporting while keeping retention and metric definitions explicit.
+- [ ] Evaluate browser-rendered checks as a separate, resource-bounded mode.
+- [ ] Add distributed scheduling locks before supporting multiple app replicas.
+
+## Long-term aim
+
+Make website failures easier to notice, investigate, and explain using real observations and preserved history. Grow from a useful single-owner tool into a more dependable monitoring service without overstating what an HTTP check can prove.
+
+## About me
+
+I'm **Prateek Chaurasiya**, a B.Tech Information Technology student at **HBTU Kanpur** and a full-stack developer working with React, Next.js, REST APIs, Supabase, AWS, and practical AI workflows. I enjoy turning project ideas into useful web experiences and learning through implementation.
+
+[GitHub](https://github.com/prateekchaurasia11-lab) · [Portfolio source](https://github.com/prateekchaurasia11-lab/portfolio) · [LinkedIn](https://www.linkedin.com/in/prateek-chaurasiya-5b113b20b)
+
+---
+
+## Usage and operations
+
+A working local website monitoring app with a React dashboard, Express API, scheduled checks, saved results and incident alerts.
 
 Public demo: https://website-error-reporter-prateek.netlify.app . The frontend runs on Netlify and proxies API requests to the existing Render service. Anonymous visitors can view the portfolio and Sourcewise demo monitors and run an unsaved website check. Saved changes and other owner records remain private; owner entry: https://website-error-reporter-prateek.netlify.app/admin .
 
@@ -9,7 +66,8 @@ Public demo: https://website-error-reporter-prateek.netlify.app . The frontend r
 Requires Node.js 24.13 or newer. From PowerShell:
 
 ```powershell
-cd "D:\web error report"
+git clone https://github.com/prateekchaurasia11-lab/website-error-reporter.git
+cd website-error-reporter
 npm.cmd install
 npm.cmd run build
 npm.cmd start
